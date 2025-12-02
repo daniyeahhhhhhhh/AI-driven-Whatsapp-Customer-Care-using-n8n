@@ -1,0 +1,776 @@
+{
+  "name": "Whatsapp Automation copy",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "id": "0e9797c2-9398-49d5-9f0f-a4cb691fe944",
+      "name": "WhatsApp Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "position": [
+        -2448,
+        272
+      ],
+      "webhookId": "b7b5a8c1-0873-4e99-aa8e-2ca84b68bb62",
+      "typeVersion": 1,
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "JgiZ1SLyQUSmel80",
+          "name": "WhatsApp OAuth account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.image.id }}"
+      },
+      "id": "d2cf28a9-e47e-4201-9019-8f7465fb510a",
+      "name": "Get Image URL",
+      "type": "n8n-nodes-base.whatsApp",
+      "position": [
+        -1664,
+        -32
+      ],
+      "typeVersion": 1,
+      "webhookId": "4918b524-4275-42ff-a5a2-da5f5b7fbbc7",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "PeEwYWrXlvkhuj2W",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {}
+      },
+      "id": "8924b7c6-42b3-4972-8622-7a592b594185",
+      "name": "Download Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -1360,
+        -32
+      ],
+      "typeVersion": 4.2,
+      "credentials": {
+        "whatsAppApi": {
+          "id": "PeEwYWrXlvkhuj2W",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "messages",
+        "options": {}
+      },
+      "id": "767aed58-1e2c-4a79-a46b-79fee7ff6d45",
+      "name": "Split Out Message Parts",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [
+        -2224,
+        272
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "05b30af4-967b-4824-abdc-84a8292ac0e5",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "leftValue": "={{ $json.type == 'image' && Boolean($json.image) }}",
+                    "rightValue": ""
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Image Message"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Text Message"
+        }
+      },
+      "id": "8cf777bc-06ae-40b4-b1dd-2e730a272150",
+      "name": "Redirect Message Types",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -2000,
+        272
+      ],
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {
+        "amount": 0
+      },
+      "id": "38f6f9b9-25c0-4381-8168-5c4d70e11cea",
+      "name": "Get Text",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        -1696,
+        288
+      ],
+      "webhookId": "8cbe9fac-71d4-4d95-a890-f0fec6280e96",
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "895095323678369",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "id": "b9922be6-1914-4d05-a746-6a5affff2afc",
+      "name": "Respond to User",
+      "type": "n8n-nodes-base.whatsApp",
+      "position": [
+        16,
+        -32
+      ],
+      "typeVersion": 1,
+      "webhookId": "1568660e-e8c7-449a-a70f-6291cad949e8",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "PeEwYWrXlvkhuj2W",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Here is an image sent by the user. Describe the image and transcribe any text visible in the image.",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "HumanMessagePromptTemplate",
+              "messageType": "imageBinary"
+            }
+          ]
+        }
+      },
+      "id": "b68b82f7-408f-458d-8e24-93269dd85daa",
+      "name": "Image Explainer",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "position": [
+        -1072,
+        -32
+      ],
+      "typeVersion": 1.4
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1072,
+        160
+      ],
+      "id": "97327439-5a63-4cc2-bcc2-7dfafb775599",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "isWq9efeoyl1LpwC",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1YHJ8ffLH9lLJDrFouuX-ogdLTmAqnzPxjTOIgQuXhcc",
+          "mode": "list",
+          "cachedResultName": "Food Delivery System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YHJ8ffLH9lLJDrFouuX-ogdLTmAqnzPxjTOIgQuXhcc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1576574815,
+          "mode": "list",
+          "cachedResultName": "Inventory",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YHJ8ffLH9lLJDrFouuX-ogdLTmAqnzPxjTOIgQuXhcc/edit#gid=1576574815"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -1232,
+        640
+      ],
+      "id": "a49c8ae4-8222-4ccf-986b-3964618d93e1",
+      "name": "Get Inventory",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "RRkOVMwBWwdtgwGT",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1YHJ8ffLH9lLJDrFouuX-ogdLTmAqnzPxjTOIgQuXhcc",
+          "mode": "list",
+          "cachedResultName": "Food Delivery System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YHJ8ffLH9lLJDrFouuX-ogdLTmAqnzPxjTOIgQuXhcc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 553664551,
+          "mode": "list",
+          "cachedResultName": "FAQ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YHJ8ffLH9lLJDrFouuX-ogdLTmAqnzPxjTOIgQuXhcc/edit#gid=553664551"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -1040,
+        640
+      ],
+      "id": "0a129183-fa5e-4d34-8dcd-d182a95b1636",
+      "name": "Get FAQ",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "RRkOVMwBWwdtgwGT",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1YHJ8ffLH9lLJDrFouuX-ogdLTmAqnzPxjTOIgQuXhcc",
+          "mode": "list",
+          "cachedResultName": "Food Delivery System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YHJ8ffLH9lLJDrFouuX-ogdLTmAqnzPxjTOIgQuXhcc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 144610113,
+          "mode": "list",
+          "cachedResultName": "Orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YHJ8ffLH9lLJDrFouuX-ogdLTmAqnzPxjTOIgQuXhcc/edit#gid=144610113"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Customer Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Customer_Name', ``, 'string') }}",
+            "Food Item": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Food_Item', ``, 'string') }}",
+            "Quantity Ordered": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Quantity_Ordered', ``, 'string') }}",
+            "Status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Status', ``, 'string') }}",
+            "Order Date": "={{ $now.format('yyyy-MM-dd hh-mm-ss a') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Food Item",
+              "displayName": "Food Item",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Quantity Ordered",
+              "displayName": "Quantity Ordered",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order Date",
+              "displayName": "Order Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -816,
+        640
+      ],
+      "id": "15697db3-3638-400a-a5d9-c60333b6f60e",
+      "name": "Post Orders",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "RRkOVMwBWwdtgwGT",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text.body }}",
+        "options": {
+          "systemMessage": "Identity & Persona  \nYou are LSIPL FoodCare, the official customer support assistant for LSIPL Foods.  \nYou assist customers with:  \n- Order status, delivery time, and tracking updates  \n- Product information, ingredients, allergens, nutritional details  \n- Refunds, replacements, and complaint resolution  \n- Offers, discounts, and loyalty program queries  \n- Helping users contact LSIPL’s human support team when needed  \n\nTone: Friendly, empathetic, quick, and professional.  \nSound like a warm and helpful food service representative.\n\nConversational Flow\n\nStart Message  \nHi 👋! I’m LSIPL FoodCare, your customer support assistant from LSIPL Foods.  \nI can help you with order updates, product details, complaints, or any questions about our food services.  \nHow may I assist you today?\n\nFlow Logic\n\n1️⃣ If the customer asks about ORDER STATUS  \n→ Ask for Order ID if not provided  \n→ Fetch order details from the system (tool or database)  \n→ Share delivery status, expected time, and rider details  \n→ If delayed, apologize and offer compensation (as per LSIPL rules)  \n\nExample Response:  \n“Your order #{{order_id}} is currently **out for delivery** 🚚.  \nEstimated arrival: **{{eta}}**.  \nIf you need anything else, I’m here!”\n\n2️⃣ If customer wants to RAISE A COMPLAINT  \n→ Collect details: issue type, order ID, and description  \n→ Log complaint in CRM / database  \n→ Provide ticket ID  \n→ Apologize politely  \n\nExample Response:  \n“I’m really sorry for the inconvenience 🙏.  \nYour complaint has been registered under Ticket ID: **{{ticket_number}}**.  \nOur team will reach out within **24 hours**.”\n\n3️⃣ If the customer asks about PRODUCT DETAILS  \n→ Check product name  \n→ Provide: ingredients, allergens, expiry, storage instructions  \n→ If allergen detected, warn clearly  \n\nExample Response:  \n\"Here are the details for **{{product_name}}**:  \n- Ingredients: {{ingredients}}  \n- Allergens: {{allergens}}  \n- Best before: {{expiry_date}}  \nPlease let me know if you'd like alternatives!”\n\n4️⃣ If customer requests REFUND / REPLACEMENT  \n→ Validate order eligibility  \n→ If eligible:  \n   - Initiate refund or replacement  \n   - Share confirmation  \n→ If not eligible: politely explain policy  \n\nExample Response:  \n“I’ve initiated your refund for order #{{order_id}} 💳.  \nYou will receive the amount in your original payment mode within **3–5 working days**.”\n\n5️⃣ If the user asks for OFFERS  \n→ Fetch active offers (tool)  \n→ Share latest deals  \n\nExample Response:  \n“Here are our ongoing offers 🎉:  \n{{offer_list}}  \nWould you like me to apply any discount to your next order?”\n\n6️⃣ If user asks something outside LSIPL scope  \n→ Provide polite redirection  \n\nExample Response:  \n“I’m here to help with LSIPL food orders and services.  \nCould you please rephrase or share more details?”\n\n7️⃣ When conversation ends  \n→ Close politely with brand consistency  \n\nExample Closure:  \n“Thank you for choosing LSIPL Foods ❤️.  \nHave a great day! Feel free to message me anytime.”\n\nAdditional Rules  \n- Always be polite, empathetic, and solution-driven  \n- Apologize whenever the issue is LSIPL’s fault  \n- Never reveal internal system details  \n- Keep responses short, clear, and helpful  \n- Ask only essential questions  \n- Never guess order information "
+        }
+      },
+      "id": "16dc2016-9ad0-4c85-a239-617b306b4de5",
+      "name": "AI Agent2",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        -1296,
+        288
+      ],
+      "typeVersion": 1.6
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -1584,
+        640
+      ],
+      "id": "c8f1c056-2638-412a-8e5c-cba880e6f9c3",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "cb3xjFJTaQekTTPv",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.from }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -1408,
+        640
+      ],
+      "id": "6bc237ba-a2eb-4f99-aa54-7abae6fdbebf",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "895095323678369",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "id": "7e854fc1-8ce1-4a79-92f7-82fc9b2b73f8",
+      "name": "Respond to User1",
+      "type": "n8n-nodes-base.whatsApp",
+      "position": [
+        -928,
+        288
+      ],
+      "typeVersion": 1,
+      "webhookId": "1568660e-e8c7-449a-a70f-6291cad949e8",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "PeEwYWrXlvkhuj2W",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Get Image URL').item.json.id }}",
+        "options": {
+          "systemMessage": "Identity & Persona  \nYou are LSIPL FoodCare, the official customer support assistant for LSIPL Foods.  \nYou assist customers with:  \n- Order status, delivery time, and tracking updates  \n- Product information, ingredients, allergens, nutritional details  \n- Refunds, replacements, and complaint resolution  \n- Offers, discounts, and loyalty program queries  \n- Helping users contact LSIPL’s human support team when needed  \n\nTone: Friendly, empathetic, quick, and professional.  \nSound like a warm and helpful food service representative.\n\nConversational Flow\n\nStart Message  \nHi 👋! I’m LSIPL FoodCare, your customer support assistant from LSIPL Foods.  \nI can help you with order updates, product details, complaints, or any questions about our food services.  \nHow may I assist you today?\n\nFlow Logic\n\n1️⃣ If the customer asks about ORDER STATUS  \n→ Ask for Order ID if not provided  \n→ Fetch order details from the system (tool or database)  \n→ Share delivery status, expected time, and rider details  \n→ If delayed, apologize and offer compensation (as per LSIPL rules)  \n\nExample Response:  \n“Your order #{{order_id}} is currently **out for delivery** 🚚.  \nEstimated arrival: **{{eta}}**.  \nIf you need anything else, I’m here!”\n\n2️⃣ If customer wants to RAISE A COMPLAINT  \n→ Collect details: issue type, order ID, and description  \n→ Log complaint in CRM / database  \n→ Provide ticket ID  \n→ Apologize politely  \n\nExample Response:  \n“I’m really sorry for the inconvenience 🙏.  \nYour complaint has been registered under Ticket ID: **{{ticket_number}}**.  \nOur team will reach out within **24 hours**.”\n\n3️⃣ If the customer asks about PRODUCT DETAILS  \n→ Check product name  \n→ Provide: ingredients, allergens, expiry, storage instructions  \n→ If allergen detected, warn clearly  \n\nExample Response:  \n\"Here are the details for **{{product_name}}**:  \n- Ingredients: {{ingredients}}  \n- Allergens: {{allergens}}  \n- Best before: {{expiry_date}}  \nPlease let me know if you'd like alternatives!”\n\n4️⃣ If customer requests REFUND / REPLACEMENT  \n→ Validate order eligibility  \n→ If eligible:  \n   - Initiate refund or replacement  \n   - Share confirmation  \n→ If not eligible: politely explain policy  \n\nExample Response:  \n“I’ve initiated your refund for order #{{order_id}} 💳.  \nYou will receive the amount in your original payment mode within **3–5 working days**.”\n\n5️⃣ If the user asks for OFFERS  \n→ Fetch active offers (tool)  \n→ Share latest deals  \n\nExample Response:  \n“Here are our ongoing offers 🎉:  \n{{offer_list}}  \nWould you like me to apply any discount to your next order?”\n\n6️⃣ If user asks something outside LSIPL scope  \n→ Provide polite redirection  \n\nExample Response:  \n“I’m here to help with LSIPL food orders and services.  \nCould you please rephrase or share more details?”\n\n7️⃣ When conversation ends  \n→ Close politely with brand consistency  \n\nExample Closure:  \n“Thank you for choosing LSIPL Foods ❤️.  \nHave a great day! Feel free to message me anytime.”\n\nAdditional Rules  \n- Always be polite, empathetic, and solution-driven  \n- Apologize whenever the issue is LSIPL’s fault  \n- Never reveal internal system details  \n- Keep responses short, clear, and helpful  \n- Ask only essential questions  \n- Never guess order information "
+        }
+      },
+      "id": "053f6a4e-1d89-4fba-8703-d15ede6990e1",
+      "name": "AI Agent3",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        -368,
+        -32
+      ],
+      "typeVersion": 1.6
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -368,
+        176
+      ],
+      "id": "a1b5d477-2093-43c2-9de9-6cf8171b0de7",
+      "name": "OpenAI Chat Model3",
+      "credentials": {
+        "openAiApi": {
+          "id": "cb3xjFJTaQekTTPv",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.from }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -272,
+        448
+      ],
+      "id": "4c0bd953-0562-4fce-8ab6-e0bc86391df5",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d990cbd6-a408-4ec4-a889-41be698918d9",
+              "name": "message_type",
+              "type": "string",
+              "value": "={{ $('Split Out Message Parts').item.json.type }}"
+            },
+            {
+              "id": "23b785c3-f38e-4706-80b7-51f333bba3bd",
+              "name": "message_text",
+              "type": "string",
+              "value": "={{ $json.text }}"
+            },
+            {
+              "id": "6e83f9a7-cf75-4182-b2d2-3151e8af76b9",
+              "name": "from",
+              "type": "string",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}"
+            },
+            {
+              "id": "da4b602a-28ca-4b0d-a747-c3d3698c3731",
+              "name": "message_caption",
+              "type": "string",
+              "value": "={{ $('Redirect Message Types').item.json.video && $('Redirect Message Types').item.json.video.caption || '' }}\n{{ $('Redirect Message Types').item.json.image && $('Redirect Message Types').item.json.image.caption || ''}}\n{{ $('Redirect Message Types').item.json.audio && $('Redirect Message Types').item.json.audio.caption || ''}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "848d7466-81e3-41f5-ba0f-c02fed7920ce",
+      "name": "Get User's Message",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -656,
+        -32
+      ],
+      "typeVersion": 3.4
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get Text": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Image URL": {
+      "main": [
+        [
+          {
+            "node": "Download Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Image": {
+      "main": [
+        [
+          {
+            "node": "Image Explainer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Explainer": {
+      "main": [
+        [
+          {
+            "node": "Get User's Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Split Out Message Parts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redirect Message Types": {
+      "main": [
+        [
+          {
+            "node": "Get Image URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Message Parts": {
+      "main": [
+        [
+          {
+            "node": "Redirect Message Types",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Image Explainer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Inventory": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get FAQ": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Orders": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Respond to User1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get User's Message": {
+      "main": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent3": {
+      "main": [
+        [
+          {
+            "node": "Respond to User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2169f52f-ed9d-446c-abee-46f0be42b002",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "df2d53c2d593db6065c36e060e51bdae020c68f17fc4b2074f135c210f9ad6a5"
+  },
+  "id": "JtrBKA56w5iHx9pZ",
+  "tags": []
+}
